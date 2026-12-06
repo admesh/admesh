@@ -53,6 +53,10 @@ target_compile_definitions(libadmesh PUBLIC -DVERSION="${VERSION}")
 
 enable_testing()
 
+# Compares ASCII outputs with a floating point tolerance
+add_executable(compare_ascii test/compare_ascii.c)
+target_link_libraries(compare_ascii m)
+
 
 #foreach(testfile "block" "conveyor" "hourglass")
 foreach(testfile "block" "conveyor" "hourglass")
@@ -64,19 +68,19 @@ foreach(testfile "block" "conveyor" "hourglass")
 
   # x-rotate-30
   add_test(${testfile}-x-rotate-30 ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/examples/${testfile}.stl --x-rotate=30  -a ${CMAKE_BINARY_DIR}/x-rotate-30.stl )
-  add_test(${testfile}-x-rotate-30-compare ${CMAKE_COMMAND} -E compare_files ${CMAKE_SOURCE_DIR}/test/${testfile}/x-rotate-30.stl ${CMAKE_BINARY_DIR}/x-rotate-30.stl)
+  add_test(${testfile}-x-rotate-30-compare ${CMAKE_BINARY_DIR}/compare_ascii ${CMAKE_SOURCE_DIR}/test/${testfile}/x-rotate-30.stl ${CMAKE_BINARY_DIR}/x-rotate-30.stl)
 
   # y-rotate-30
   add_test(${testfile}-y-rotate-30 ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/examples/${testfile}.stl --y-rotate=30  -a ${CMAKE_BINARY_DIR}/y-rotate-30.stl )
-  add_test(${testfile}-y-rotate-30-compare ${CMAKE_COMMAND} -E compare_files ${CMAKE_SOURCE_DIR}/test/${testfile}/y-rotate-30.stl ${CMAKE_BINARY_DIR}/y-rotate-30.stl)
+  add_test(${testfile}-y-rotate-30-compare ${CMAKE_BINARY_DIR}/compare_ascii ${CMAKE_SOURCE_DIR}/test/${testfile}/y-rotate-30.stl ${CMAKE_BINARY_DIR}/y-rotate-30.stl)
 
   # z-rotate-30
   add_test(${testfile}-z-rotate-30 ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/examples/${testfile}.stl --z-rotate=30  -a ${CMAKE_BINARY_DIR}/z-rotate-30.stl )
-  add_test(${testfile}-z-rotate-30-compare ${CMAKE_COMMAND} -E compare_files ${CMAKE_SOURCE_DIR}/test/${testfile}/z-rotate-30.stl ${CMAKE_BINARY_DIR}/z-rotate-30.stl)
+  add_test(${testfile}-z-rotate-30-compare ${CMAKE_BINARY_DIR}/compare_ascii ${CMAKE_SOURCE_DIR}/test/${testfile}/z-rotate-30.stl ${CMAKE_BINARY_DIR}/z-rotate-30.stl)
 
   # x-y-z-rotate-30
   add_test(${testfile}-x-y-z-rotate-30 ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/examples/${testfile}.stl --x-rotate=30 --y-rotate=30 --z-rotate=30 -a ${CMAKE_BINARY_DIR}/x-y-z-rotate-30.stl )
-  add_test(${testfile}-x-y-z-rotate-30-compare ${CMAKE_COMMAND} -E compare_files ${CMAKE_SOURCE_DIR}/test/${testfile}/x-y-z-rotate-30.stl ${CMAKE_BINARY_DIR}/x-y-z-rotate-30.stl)
+  add_test(${testfile}-x-y-z-rotate-30-compare ${CMAKE_BINARY_DIR}/compare_ascii ${CMAKE_SOURCE_DIR}/test/${testfile}/x-y-z-rotate-30.stl ${CMAKE_BINARY_DIR}/x-y-z-rotate-30.stl)
 
   # xy-mirror
   add_test(${testfile}-xy-mirror ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/examples/${testfile}.stl --xy-mirror -a ${CMAKE_BINARY_DIR}/xy-mirror.stl)

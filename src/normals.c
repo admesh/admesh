@@ -103,19 +103,34 @@ stl_fix_normal_directions(stl_file *stl) {
   struct stl_normal *newn;
   struct stl_normal *temp;
 
-  if (stl->error) return;
+  if (stl->error || stl->stats.number_of_facets <= 0) return;
 
   /* Initialize linked list. */
   head = (struct stl_normal*)malloc(sizeof(struct stl_normal));
-  if(head == NULL) perror("stl_fix_normal_directions");
+  if(head == NULL) {
+    perror("stl_fix_normal_directions: malloc head");
+    stl->error = 1;
+    return;
+  }
   tail = (struct stl_normal*)malloc(sizeof(struct stl_normal));
-  if(tail == NULL) perror("stl_fix_normal_directions");
+  if(tail == NULL) {
+    perror("stl_fix_normal_directions: malloc tail");
+    free(head);
+    stl->error = 1;
+    return;
+  }
   head->next = tail;
   tail->next = tail;
 
   /* Initialize list that keeps track of already fixed facets. */
   norm_sw = (char*)calloc(stl->stats.number_of_facets, sizeof(char));
-  if(norm_sw == NULL) perror("stl_fix_normal_directions");
+  if(norm_sw == NULL) {
+    perror("stl_fix_normal_directions: calloc norm_sw");
+    free(head);
+    free(tail);
+    stl->error = 1;
+    return;
+  }
 
 
   facet_num = 0;
@@ -142,7 +157,8 @@ stl_fix_normal_directions(stl_file *stl) {
         }
       }
       /* If this edge of the facet is connected: */
-      if(stl->neighbors_start[facet_num].neighbor[j] != -1) {
+      if(stl->neighbors_start[facet_num].neighbor[j] != -1 &&
+         stl->neighbors_start[facet_num].neighbor[j] < stl->stats.number_of_facets*(int)sizeof(char)) {
         /* If we haven't fixed this facet yet, add it to the list: */
         if(norm_sw[stl->neighbors_start[facet_num].neighbor[j]] != 1) {
           /* Add node to beginning of list. */

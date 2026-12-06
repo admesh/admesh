@@ -36,12 +36,15 @@
 #endif
 
 void
-stl_open(stl_file *stl, char *file) {
+stl_open(stl_file *stl, const char *file) {
   stl_initialize(stl);
   stl_count_facets(stl, file);
   stl_allocate(stl);
   stl_read(stl, 0, 1);
-  if (!stl->error) fclose(stl->fp);
+  if (stl->fp != NULL) {
+    fclose(stl->fp);
+    stl->fp = NULL;
+  }
 }
 
 
@@ -63,6 +66,7 @@ stl_initialize(stl_file *stl) {
   stl->stats.surface_area = -1.0;
   memset(stl->stats.header, 0, sizeof(stl->stats.header));
 
+  stl->fp = NULL;
   stl->neighbors_start = NULL;
   stl->facet_start = NULL;
   stl->v_indices = NULL;
@@ -70,7 +74,7 @@ stl_initialize(stl_file *stl) {
 }
 
 void
-stl_count_facets(stl_file *stl, char *file) {
+stl_count_facets(stl_file *stl, const char *file) {
   long           file_size;
   uint32_t       header_num_facets;
   int            num_facets;
@@ -102,6 +106,8 @@ stl_count_facets(stl_file *stl, char *file) {
   fseek(stl->fp, HEADER_SIZE, SEEK_SET);
   if (!fread(chtest, sizeof(chtest), 1, stl->fp)) {
     perror("The input is an empty file");
+    fclose(stl->fp);
+    stl->fp = NULL;
     stl->error = 1;
     return;
   }
@@ -121,6 +127,8 @@ stl_count_facets(stl_file *stl, char *file) {
     if(((file_size - HEADER_SIZE) % SIZEOF_STL_FACET != 0)
         || (file_size < STL_MIN_FILE_SIZE)) {
       fprintf(stderr, "The file %s has the wrong size.\n", file);
+      fclose(stl->fp);
+      stl->fp = NULL;
       stl->error = 1;
       return;
     }
@@ -142,6 +150,7 @@ stl_count_facets(stl_file *stl, char *file) {
     /* Reopen the file in text mode (for getting correct newlines on Windows) */
     if (freopen(file, "r", stl->fp) == NULL) {
       perror("Could not reopen the file, something went wrong");
+      stl->fp = NULL;
       stl->error = 1;
       return;
     }
@@ -175,20 +184,34 @@ void
 stl_allocate(stl_file *stl) {
   if (stl->error) return;
 
+  if (stl->stats.number_of_facets <= 0) {
+    fprintf(stderr, "stl_allocate: invalid number_of_facets=%d\n", stl->stats.number_of_facets);
+    stl->error = 1;
+    return;
+  }
+
   /*  Allocate memory for the entire .STL file */
   stl->facet_start = (stl_facet*)calloc(stl->stats.number_of_facets,
                                         sizeof(stl_facet));
-  if(stl->facet_start == NULL) perror("stl_initialize");
+  if(stl->facet_start == NULL) {
+    perror("stl_initialize: calloc failed for facet_start");
+    stl->error = 1;
+    return;
+  }
   stl->stats.facets_malloced = stl->stats.number_of_facets;
 
   /* Allocate memory for the neighbors list */
   stl->neighbors_start = (stl_neighbors*)
                          calloc(stl->stats.number_of_facets, sizeof(stl_neighbors));
-  if(stl->neighbors_start == NULL) perror("stl_initialize");
+  if(stl->neighbors_start == NULL) {
+    perror("stl_initialize: calloc failed for neighbors_start");
+    stl->error = 1;
+    return;
+  }
 }
 
 void
-stl_open_merge(stl_file *stl, char *file_to_merge) {
+stl_open_merge(stl_file *stl, const char *file_to_merge) {
   int num_facets_so_far;
   stl_type origStlType;
   FILE *origFp;
@@ -208,6 +231,11 @@ stl_open_merge(stl_file *stl, char *file_to_merge) {
   /* Initialize the sturucture with zero stats, header info and sizes: */
   stl_initialize(&stl_to_merge);
   stl_count_facets(&stl_to_merge, file_to_merge);
+  if (stl_to_merge.error) {
+    if (stl_to_merge.fp != NULL) fclose(stl_to_merge.fp);
+    stl->error = 1;
+    return;
+  }
 
   /* Copy what we need to into stl so that we can read the file_to_merge directly into it
      using stl_read:  Save the rest of the valuable info: */
@@ -239,14 +267,22 @@ stl_reallocate(stl_file *stl) {
   /*  Reallocate more memory for the .STL file(s) */
   stl->facet_start = (stl_facet*)realloc(stl->facet_start, stl->stats.number_of_facets *
                                          sizeof(stl_facet));
-  if(stl->facet_start == NULL) perror("stl_initialize");
+  if(stl->facet_start == NULL) {
+    perror("stl_reallocate: realloc failed for facet_start");
+    stl->error = 1;
+    return;
+  }
   stl->stats.facets_malloced = stl->stats.number_of_facets;
 
   /* Reallocate more memory for the neighbors list */
   stl->neighbors_start = (stl_neighbors*)
                          realloc(stl->neighbors_start, stl->stats.number_of_facets *
                                  sizeof(stl_neighbors));
-  if(stl->facet_start == NULL) perror("stl_initialize");
+  if(stl->neighbors_start == NULL) {
+    perror("stl_reallocate: realloc failed for neighbors_start");
+    stl->error = 1;
+    return;
+  }
 }
 
 
@@ -283,9 +319,10 @@ stl_read(stl_file *stl, int first_facet, int first) {
   if(stl->stats.type == binary) {
     fseek(stl->fp, HEADER_SIZE, SEEK_SET);
   } else {
+    int c;
     rewind(stl->fp);
     /* Skip the first line of the file */
-    while(getc(stl->fp) != '\n');
+    while((c = getc(stl->fp)) != '\n' && c != EOF);
   }
 
   for(i = first_facet; i < stl->stats.number_of_facets; i++) {

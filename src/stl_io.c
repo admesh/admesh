@@ -467,7 +467,6 @@ stl_clear_error(stl_file *stl) {
 void
 stl_exit_on_error(stl_file *stl) {
   if (!stl->error) return;
-  stl->error = 0;
   stl_close(stl);
   exit(1);
 }

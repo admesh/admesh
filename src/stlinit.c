@@ -434,15 +434,13 @@ stl_facet_stats(stl_file *stl, stl_facet facet, int first) {
 
 void
 stl_close(stl_file *stl) {
-  if (stl->error) return;
-
-  if(stl->neighbors_start != NULL)
-    free(stl->neighbors_start);
-  if(stl->facet_start != NULL)
-    free(stl->facet_start);
-  if(stl->v_indices != NULL)
-    free(stl->v_indices);
-  if(stl->v_shared != NULL)
-    free(stl->v_shared);
+  free(stl->neighbors_start);
+  stl->neighbors_start = NULL;
+  free(stl->facet_start);
+  stl->facet_start = NULL;
+  free(stl->v_indices);
+  stl->v_indices = NULL;
+  free(stl->v_shared);
+  stl->v_shared = NULL;
 }
 

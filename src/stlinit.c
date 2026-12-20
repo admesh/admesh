@@ -254,6 +254,7 @@ stl_open_merge(stl_file *stl, const char *file_to_merge) {
      that this isn't our first time so we should augment stats like min and max
      instead of erasing them. */
   stl_read(stl, num_facets_so_far, 0);
+  fclose(stl->fp);
 
   /* Restore the stl information we overwrote (for stl_read) so that it still accurately
      reflects the subject part: */
@@ -263,26 +264,30 @@ stl_open_merge(stl_file *stl, const char *file_to_merge) {
 
 extern void
 stl_reallocate(stl_file *stl) {
+  stl_facet *facets;
+  stl_neighbors *neighbors;
+
   if (stl->error) return;
   /*  Reallocate more memory for the .STL file(s) */
-  stl->facet_start = (stl_facet*)realloc(stl->facet_start, stl->stats.number_of_facets *
-                                         sizeof(stl_facet));
-  if(stl->facet_start == NULL) {
+  facets = (stl_facet*)realloc(stl->facet_start, stl->stats.number_of_facets *
+                               sizeof(stl_facet));
+  if(facets == NULL) {
     perror("stl_reallocate: realloc failed for facet_start");
     stl->error = 1;
     return;
   }
+  stl->facet_start = facets;
   stl->stats.facets_malloced = stl->stats.number_of_facets;
 
   /* Reallocate more memory for the neighbors list */
-  stl->neighbors_start = (stl_neighbors*)
-                         realloc(stl->neighbors_start, stl->stats.number_of_facets *
-                                 sizeof(stl_neighbors));
-  if(stl->neighbors_start == NULL) {
+  neighbors = (stl_neighbors*)realloc(stl->neighbors_start, stl->stats.number_of_facets *
+                                      sizeof(stl_neighbors));
+  if(neighbors == NULL) {
     perror("stl_reallocate: realloc failed for neighbors_start");
     stl->error = 1;
     return;
   }
+  stl->neighbors_start = neighbors;
 }
 
 
@@ -434,13 +439,13 @@ stl_facet_stats(stl_file *stl, stl_facet facet, int first) {
 
 void
 stl_close(stl_file *stl) {
-  if(stl->neighbors_start != NULL)
-    free(stl->neighbors_start);
-  if(stl->facet_start != NULL)
-    free(stl->facet_start);
-  if(stl->v_indices != NULL)
-    free(stl->v_indices);
-  if(stl->v_shared != NULL)
-    free(stl->v_shared);
+  free(stl->neighbors_start);
+  stl->neighbors_start = NULL;
+  free(stl->facet_start);
+  stl->facet_start = NULL;
+  free(stl->v_indices);
+  stl->v_indices = NULL;
+  free(stl->v_shared);
+  stl->v_shared = NULL;
 }
 

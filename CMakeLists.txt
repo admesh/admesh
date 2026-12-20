@@ -154,3 +154,8 @@ endforeach()
 # CVE-2026-2653: heap-buffer-overflow in stl_calculate_normal via crafted STL
 add_test(CVE-2026-2653 ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/test/CVE-2026-2653.stl)
 set_tests_properties(CVE-2026-2653 PROPERTIES PASS_REGULAR_EXPRESSION "invalid number_of_facets")
+
+# stl_close() must free allocations after a parse error (leak caught by ASan/LSan)
+add_executable(stl_close_error test/stl_close_error.c)
+target_link_libraries(stl_close_error libadmesh m)
+add_test(stl-close-error ${CMAKE_BINARY_DIR}/stl_close_error ${CMAKE_SOURCE_DIR}/test/malformed-ascii.stl)

@@ -954,18 +954,31 @@ Try using a smaller tolerance or don't do a nearby check\n");
 
 void
 stl_add_facet(stl_file *stl, stl_facet *new_facet) {
+  stl_facet *facets;
+  stl_neighbors *neighbors;
+
   if (stl->error) return;
 
-  stl->stats.facets_added += 1;
   if(stl->stats.facets_malloced < stl->stats.number_of_facets + 1) {
-    stl->facet_start = (stl_facet*)realloc(stl->facet_start,
-                                           (sizeof(stl_facet) * (stl->stats.facets_malloced + 256)));
-    if(stl->facet_start == NULL) perror("stl_add_facet");
-    stl->neighbors_start = (stl_neighbors*)realloc(stl->neighbors_start,
-                           (sizeof(stl_neighbors) * (stl->stats.facets_malloced + 256)));
-    if(stl->neighbors_start == NULL) perror("stl_add_facet");
+    facets = (stl_facet*)realloc(stl->facet_start,
+                                 (sizeof(stl_facet) * (stl->stats.facets_malloced + 256)));
+    if(facets == NULL) {
+      perror("stl_add_facet");
+      stl->error = 1;
+      return;
+    }
+    stl->facet_start = facets;
+    neighbors = (stl_neighbors*)realloc(stl->neighbors_start,
+                                        (sizeof(stl_neighbors) * (stl->stats.facets_malloced + 256)));
+    if(neighbors == NULL) {
+      perror("stl_add_facet");
+      stl->error = 1;
+      return;
+    }
+    stl->neighbors_start = neighbors;
     stl->stats.facets_malloced += 256;
   }
+  stl->stats.facets_added += 1;
   stl->facet_start[stl->stats.number_of_facets] = *new_facet;
 
   /* note that the normal vector is not set here, just initialized to 0 */

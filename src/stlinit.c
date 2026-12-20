@@ -434,8 +434,6 @@ stl_facet_stats(stl_file *stl, stl_facet facet, int first) {
 
 void
 stl_close(stl_file *stl) {
-  if (stl->error) return;
-
   if(stl->neighbors_start != NULL)
     free(stl->neighbors_start);
   if(stl->facet_start != NULL)

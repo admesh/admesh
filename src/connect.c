@@ -57,6 +57,7 @@ static void stl_remove_degenerate(stl_file *stl, int facet);
 extern int stl_check_normal_vector(stl_file *stl,
                                    int facet_num, int normal_fix_flag);
 static void stl_update_connects_remove_1(stl_file *stl, int facet_num);
+static void stl_disconnect_edge(stl_file *stl, int facet_num, int vnot);
 
 
 void
@@ -684,6 +685,9 @@ stl_remove_facet(stl_file *stl, int facet_number) {
     stl->neighbors_start[stl->stats.number_of_facets - 1];
   stl->stats.number_of_facets -= 1;
 
+  /* The last facet was removed, so no other facet has moved. */
+  if(facet_number == stl->stats.number_of_facets) return;
+
   for(i = 0; i < 3; i++) {
     neighbor[i] = stl->neighbors_start[facet_number].neighbor[i];
     vnot[i] = stl->neighbors_start[facet_number].which_vertex_not[i];
@@ -755,6 +759,8 @@ stl_remove_degenerate(stl_file *stl, int facet) {
   int vnot1;
   int vnot2;
   int vnot3;
+  int reversed;
+  int i;
 
   if (stl->error) return;
 
@@ -766,6 +772,10 @@ stl_remove_degenerate(stl_file *stl, int facet) {
     /* this is really possible, but just in case... */
     printf("removing a facet in stl_remove_degenerate\n");
 
+    for(i = 0; i < 3; i++) {
+      stl_disconnect_edge(stl, stl->neighbors_start[facet].neighbor[i],
+                          stl->neighbors_start[facet].which_vertex_not[i]);
+    }
     stl_remove_facet(stl, facet);
     return;
   }
@@ -791,34 +801,41 @@ stl_remove_degenerate(stl_file *stl, int facet) {
   }
   neighbor1 = stl->neighbors_start[facet].neighbor[edge1];
   neighbor2 = stl->neighbors_start[facet].neighbor[edge2];
-
-  if(neighbor1 == -1 && neighbor2 != -1) {
-    stl_update_connects_remove_1(stl, neighbor2);
-  }
-  else if (neighbor2 == -1 && neighbor1 != -1) {
-    stl_update_connects_remove_1(stl, neighbor1);
-  }
-
   neighbor3 = stl->neighbors_start[facet].neighbor[edge3];
   vnot1 = stl->neighbors_start[facet].which_vertex_not[edge1];
   vnot2 = stl->neighbors_start[facet].which_vertex_not[edge2];
   vnot3 = stl->neighbors_start[facet].which_vertex_not[edge3];
 
-  if(neighbor1 != -1){
+  if(neighbor1 != -1 && neighbor2 != -1 && neighbor1 != neighbor2) {
+    /* Connect the two neighbors to each other.  They are oriented in */
+    /* opposite directions if exactly one of them was opposite to this facet. */
+    reversed = (vnot1 > 2) != (vnot2 > 2) ? 3 : 0;
     stl->neighbors_start[neighbor1].neighbor[(vnot1 + 1) % 3] = neighbor2;
-    stl->neighbors_start[neighbor1].which_vertex_not[(vnot1 + 1) % 3] = vnot2;
-  }
-  if(neighbor2 != -1){
+    stl->neighbors_start[neighbor1].which_vertex_not[(vnot1 + 1) % 3] =
+      vnot2 % 3 + reversed;
     stl->neighbors_start[neighbor2].neighbor[(vnot2 + 1) % 3] = neighbor1;
-    stl->neighbors_start[neighbor2].which_vertex_not[(vnot2 + 1) % 3] = vnot1;
+    stl->neighbors_start[neighbor2].which_vertex_not[(vnot2 + 1) % 3] =
+      vnot1 % 3 + reversed;
+  } else {
+    /* There is only one neighbor here, and a facet can't be connected to */
+    /* itself, so the edges become unconnected. */
+    stl_disconnect_edge(stl, neighbor1, vnot1);
+    stl_disconnect_edge(stl, neighbor2, vnot2);
   }
+
+  /* This must be done before stl_remove_facet(), which can renumber neighbor3 */
+  stl_disconnect_edge(stl, neighbor3, vnot3);
 
   stl_remove_facet(stl, facet);
+}
 
-  if(neighbor3 != -1) {
-    stl_update_connects_remove_1(stl, neighbor3);
-    stl->neighbors_start[neighbor3].neighbor[(vnot3 + 1) % 3] = -1;
-  }
+/* Mark the edge of facet_num that is described by vnot as unconnected. */
+static void
+stl_disconnect_edge(stl_file *stl, int facet_num, int vnot) {
+  if(facet_num == -1) return;
+
+  stl_update_connects_remove_1(stl, facet_num);
+  stl->neighbors_start[facet_num].neighbor[(vnot + 1) % 3] = -1;
 }
 
 void

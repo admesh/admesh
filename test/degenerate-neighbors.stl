@@ -1,0 +1,58 @@
+solid degenerate
+  facet normal 0 0 0
+    outer loop
+      vertex 2.0001 1 1.9999
+      vertex -0.0001 -0.0001 0.9999
+      vertex 1 0 2.0001
+    endloop
+  endfacet
+  facet normal 0 0 0
+    outer loop
+      vertex -0.0001 -0.0001 0.9999
+      vertex 2.0001 1 1.9999
+      vertex 0.9999 0 0.0001
+    endloop
+  endfacet
+  facet normal 0 0 0
+    outer loop
+      vertex 0 1.9999 2
+      vertex 2.0001 0.9999 0
+      vertex -0.0001 1.0001 1.0001
+    endloop
+  endfacet
+  facet normal 0 0 0
+    outer loop
+      vertex -0.0001 -0.0001 0.9999
+      vertex 2.0001 1 1.9999
+      vertex 2.0001 0.0001 1.9999
+    endloop
+  endfacet
+  facet normal 0 0 0
+    outer loop
+      vertex 0 1.9999 2
+      vertex -0.0001 1.0001 1.0001
+      vertex 0 0 1.0001
+    endloop
+  endfacet
+  facet normal 0 0 0
+    outer loop
+      vertex 2 -0.0001 1
+      vertex -0.0001 1.0001 1.0001
+      vertex 2.0001 0.9999 0
+    endloop
+  endfacet
+  facet normal 0 0 0
+    outer loop
+      vertex 0 2 1.0001
+      vertex 0 0 1.0001
+      vertex -0.0001 1.0001 1.0001
+    endloop
+  endfacet
+  facet normal 0 0 0
+    outer loop
+      vertex 2 0.0001 1
+      vertex 0 0.0001 0
+      vertex 1 1.9999 0
+    endloop
+  endfacet
+endsolid degenerate

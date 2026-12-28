@@ -159,3 +159,8 @@ set_tests_properties(CVE-2026-2653 PROPERTIES PASS_REGULAR_EXPRESSION "invalid n
 add_executable(stl_close_error test/stl_close_error.c)
 target_link_libraries(stl_close_error libadmesh m)
 add_test(stl-close-error ${CMAKE_BINARY_DIR}/stl_close_error ${CMAKE_SOURCE_DIR}/test/malformed-ascii.stl)
+
+# Removing degenerate facets must keep the neighbors list consistent,
+# otherwise filling holes never ends
+add_test(degenerate-neighbors ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/test/degenerate-neighbors.stl)
+set_tests_properties(degenerate-neighbors PROPERTIES TIMEOUT 10)

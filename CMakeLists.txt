@@ -151,6 +151,11 @@ foreach(testfile "block" "conveyor" "hourglass")
   add_test(${testfile}-vrml-stl-compare ${CMAKE_COMMAND} -E compare_files ${CMAKE_SOURCE_DIR}/test/${testfile}/basic.vrml ${CMAKE_BINARY_DIR}/basic.vrml)
 
 endforeach()
+
+# ASCII file with several solids, the block with a solid for each side
+add_test(several-solids ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/test/block/several-solids.stl -a ${CMAKE_BINARY_DIR}/several-solids.stl)
+add_test(several-solids-compare ${CMAKE_COMMAND} -E compare_files ${CMAKE_SOURCE_DIR}/test/block/basic.stl ${CMAKE_BINARY_DIR}/several-solids.stl)
+
 # CVE-2026-2653: heap-buffer-overflow in stl_calculate_normal via crafted STL
 add_test(CVE-2026-2653 ${CMAKE_BINARY_DIR}/admesh ${CMAKE_SOURCE_DIR}/test/CVE-2026-2653.stl)
 set_tests_properties(CVE-2026-2653 PROPERTIES PASS_REGULAR_EXPRESSION "invalid number_of_facets")

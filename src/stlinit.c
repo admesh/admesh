@@ -20,6 +20,7 @@
  *           https://github.com/admesh/admesh/issues
  */
 
+#include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,6 +29,8 @@
 
 #include "portable_endian.h"
 #include "stl.h"
+
+#define STL_WORD_SIZE 8 /* length of "endsolid", the longest word we look for */
 
 #if !defined(SEEK_SET)
 #define SEEK_SET 0
@@ -73,6 +76,23 @@ stl_initialize(stl_file *stl) {
   stl->v_shared = NULL;
 }
 
+/* Checks if the first word of a line in an ASCII file starts or ends a solid */
+static int
+stl_is_solid_word(const char *word) {
+  const char *solid = "solid";
+  int i;
+
+  if(tolower((unsigned char)word[0]) == 'e' &&
+      tolower((unsigned char)word[1]) == 'n' &&
+      tolower((unsigned char)word[2]) == 'd') {
+    word += 3;
+  }
+  for(i = 0; solid[i] != '\0'; i++) {
+    if(tolower((unsigned char)word[i]) != solid[i]) return 0;
+  }
+  return word[i] == '\0';
+}
+
 void
 stl_count_facets(stl_file *stl, const char *file) {
   long           file_size;
@@ -82,6 +102,11 @@ stl_count_facets(stl_file *stl, const char *file) {
   size_t         s;
   unsigned char  chtest[128];
   int            num_lines = 1;
+  int            num_solid_lines = 0;
+  int            c;
+  int            word_length = 0;
+  int            word_ended = 0;
+  char           word[STL_WORD_SIZE + 1];
   char           *error_msg;
 
   if (stl->error) return;
@@ -159,11 +184,23 @@ stl_count_facets(stl_file *stl, const char *file) {
     j = 0;
     for(i = 0; i < file_size ; i++) {
       j++;
-      if(getc(stl->fp) == '\n') {
+      c = getc(stl->fp);
+      if(c == '\n') {
         if(j > 4) { /* don't count short lines */
           num_lines++;
         }
+        /* The file can have several solids, count the lines around only one */
+        word[word_length] = '\0';
+        if(stl_is_solid_word(word) && ++num_solid_lines > 2) {
+          num_lines--;
+        }
         j = 0;
+        word_length = 0;
+        word_ended = 0;
+      } else if(c == EOF || isspace(c)) {
+        word_ended = word_length > 0;
+      } else if(!word_ended && word_length < STL_WORD_SIZE) {
+        word[word_length++] = c;
       }
     }
     rewind(stl->fp);
@@ -298,6 +335,8 @@ stl_read(stl_file *stl, int first_facet, int first) {
   char facet_buffer[12 * sizeof(float)];
   uint32_t endianswap_buffer;  /* for byteswapping operations */
   int  read_count;  /* for checking file read result */
+  char word[STL_WORD_SIZE + 1];
+  int  c;
 
   facet.extra[0] = 0;
   facet.extra[1] = 0;
@@ -320,7 +359,6 @@ stl_read(stl_file *stl, int first_facet, int first) {
   if(stl->stats.type == binary) {
     fseek(stl->fp, HEADER_SIZE, SEEK_SET);
   } else {
-    int c;
     rewind(stl->fp);
     /* Skip the first line of the file */
     while((c = getc(stl->fp)) != '\n' && c != EOF);
@@ -348,7 +386,11 @@ stl_read(stl_file *stl, int first_facet, int first) {
     } else
       /* Read a single facet from an ASCII .STL file */
     {
-      read_count  = fscanf(stl->fp, "%*s %*s %f %f %f\n", &facet.normal.x, &facet.normal.y, &facet.normal.z);
+      /* Skip the lines that end one solid and start the next one */
+      while((read_count = fscanf(stl->fp, "%8s", word)) == 1 && stl_is_solid_word(word)) {
+        while((c = getc(stl->fp)) != '\n' && c != EOF);
+      }
+      read_count += fscanf(stl->fp, "%*s %f %f %f\n", &facet.normal.x, &facet.normal.y, &facet.normal.z);
       read_count += fscanf(stl->fp, "%*s %*s");
       read_count += fscanf(stl->fp, "%*s %f %f %f\n", &facet.vertex[0].x, &facet.vertex[0].y,  &facet.vertex[0].z);
       read_count += fscanf(stl->fp, "%*s %f %f %f\n", &facet.vertex[1].x, &facet.vertex[1].y,  &facet.vertex[1].z);
@@ -356,7 +398,7 @@ stl_read(stl_file *stl, int first_facet, int first) {
       read_count += fscanf(stl->fp, "%*s");
       read_count += fscanf(stl->fp, "%*s");
 
-      if(read_count != 12) {
+      if(read_count != 13) {
         perror("Something is syntactically very wrong with this ASCII STL!");
         stl->error = 1;
         return;
